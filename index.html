@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>A Special Game for Grace 💖</title>
+<link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Quicksand:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --pink: #ff6b9d;
+    --pink-light: #ff9ec6;
+    --pink-dark: #e84575;
+    --red: #ff4757;
+    --white: #fff5f7;
+    --cream: #fff0f3;
+    --gold: #ffd700;
+  }
+
+  body {
+    font-family: 'Quicksand', sans-serif;
+    background: linear-gradient(135deg, #ffeef4 0%, #ffd6e7 50%, #ffe0ec 100%);
+    min-height: 100vh;
+    overflow-x: hidden;
+    color: #4a2040;
+    position: relative;
+  }
+
+  /* ── Floating heart particles ── */
+  #particles {
+    position: fixed; inset: 0;
+    pointer-events: none; z-index: 0;
+    overflow: hidden;
+  }
+  .particle-heart {
+    position: absolute;
+    font-size: 20px;
+    opacity: 0.3;
+    animation: floatUp linear infinite;
+  }
+  @keyframes floatUp {
+    0%   { transform: translateY(100vh) rotate(0deg); opacity: 0; }
+    10%  { opacity: 0.3; }
+    90%  { opacity: 0.3; }
+    100% { transform: translateY(-10vh) rotate(360deg); opacity: 0; }
+  }
+
+  /* ── Screen layout ── */
+  .screen {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 2rem 1rem;
+    position: relative;
+    z-index: 1;
+    text-align: center;
+  }
+  .screen.active { display: flex; }
+
+  h1 {
+    font-family: 'Pacifico', cursive;
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    color: var(--pink-dark);
+    margin-bottom: 0.5rem;
+    text-shadow: 2px 2px 4px rgba(232,69,117,0.15);
+  }
+  h2 {
+    font-family: 'Pacifico', cursive;
+    font-size: clamp(1.5rem, 4vw, 2.5rem);
+    color: var(--pink-dark);
+    margin-bottom: 1rem;
+  }
+  .subtitle {
+    font-size: 1.15rem;
+    color: #9b5076;
+    margin-bottom: 2rem;
+    font-weight: 600;
+  }
+
+  /* ── Buttons ── */
+  .btn {
+    font-family: 'Quicksand', sans-serif;
+    font-weight: 700;
+    font-size: 1.1rem;
+    padding: 0.85rem 2.5rem;
+    border: none;
+    border-radius: 50px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    background: linear-gradient(135deg, var(--pink), var(--pink-dark));
+    color: white;
+    box-shadow: 0 4px 15px rgba(232,69,117,0.35);
+  }
+  .btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(232,69,117,0.5);
+  }
+  .btn:active { transform: translateY(0); }
+
+  /* ── Card style ── */
+  .card {
+    background: rgba(255,255,255,0.85);
+    backdrop-filter: blur(10px);
+    border-radius: 24px;
+    padding: 2rem;
+    box-shadow: 0 8px 32px rgba(232,69,117,0.12);
+    max-width: 500px;
+    width: 100%;
+  }
+
+  /* ── Progress bar ── */
+  .progress-bar {
+    position: fixed; top: 0; left: 0;
+    height: 5px; z-index: 100;
+    background: linear-gradient(90deg, var(--pink), var(--red), var(--gold));
+    transition: width 0.6s ease;
+  }
+
+  /* ── Stage indicator ── */
+  .stage-dots {
+    display: flex; gap: 10px;
+    margin-bottom: 1.5rem;
+  }
+  .stage-dot {
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    background: var(--pink-light);
+    opacity: 0.4;
+    transition: all 0.3s;
+  }
+  .stage-dot.done { background: var(--pink-dark); opacity: 1; }
+  .stage-dot.current {
+    background: var(--pink-dark); opacity: 1;
+    box-shadow: 0 0 10px var(--pink);
+    animation: pulse 1.5s ease infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.4); }
+  }
+
+  /* ═══════════════════════════════════════════
+     WELCOME SCREEN
+  ═══════════════════════════════════════════ */
+  #welcome h1 { font-size: clamp(2.5rem, 6vw, 4rem); margin-bottom: 0.25rem; }
+  .welcome-heart {
+    font-size: 4rem;
+    animation: heartBeat 1.2s ease infinite;
+    margin-bottom: 1rem;
+  }
+  @keyframes heartBeat {
+    0%, 100% { transform: scale(1); }
+    15% { transform: scale(1.25); }
+    30% { transform: scale(1); }
+    45% { transform: scale(1.15); }
+    60% { transform: scale(1); }
+  }
+
+  /* ═══════════════════════════════════════════
+     STAGE 1 — Catch the Hearts
+  ═══════════════════════════════════════════ */
+  #catch-area {
+    position: relative;
+    width: 100%;
+    max-width: 500px;
+    height: 400px;
+    background: rgba(255,255,255,0.5);
+    border-radius: 24px;
+    overflow: hidden;
+    border: 3px dashed var(--pink-light);
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .falling-heart {
+    position: absolute;
+    font-size: 2rem;
+    cursor: pointer;
+    user-select: none;
+    transition: none;
+    animation: fall linear forwards;
+    z-index: 2;
+  }
+  @keyframes fall {
+    0%   { transform: translateY(-50px) rotate(0deg); }
+    100% { transform: translateY(420px) rotate(360deg); }
+  }
+  .falling-heart.caught {
+    animation: none !important;
+    transition: all 0.3s ease;
+    transform: scale(1.8);
+    opacity: 0;
+  }
+  .score-display {
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--pink-dark);
+    margin: 1rem 0;
+  }
+
+  /* ═══════════════════════════════════════════
+     STAGE 2 — Love Quiz
+  ═══════════════════════════════════════════ */
+  .quiz-option {
+    display: block;
+    width: 100%;
+    padding: 0.9rem 1.2rem;
+    margin: 0.5rem 0;
+    border: 2px solid var(--pink-light);
+    border-radius: 16px;
+    background: white;
+    font-family: 'Quicksand', sans-serif;
+    font-size: 1rem;
+    font-weight: 600;
+    color: #4a2040;
+    cursor: pointer;
+    transition: all 0.3s;
+    text-align: left;
+  }
+  .quiz-option:hover {
+    border-color: var(--pink-dark);
+    background: var(--cream);
+    transform: translateX(4px);
+  }
+  .quiz-option.selected {
+    border-color: var(--pink-dark);
+    background: linear-gradient(135deg, var(--cream), #ffe0ec);
+    pointer-events: none;
+  }
+  .quiz-compliment {
+    margin-top: 1rem;
+    padding: 1rem;
+    background: linear-gradient(135deg, #fff0f5, #ffe0ec);
+    border-radius: 16px;
+    font-weight: 600;
+    color: var(--pink-dark);
+    animation: fadeSlideIn 0.5s ease;
+  }
+  @keyframes fadeSlideIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ═══════════════════════════════════════════
+     STAGE 3 — Unscramble
+  ═══════════════════════════════════════════ */
+  .scramble-word {
+    margin: 1rem 0;
+    padding: 1rem;
+    background: rgba(255,255,255,0.7);
+    border-radius: 16px;
+  }
+  .scramble-word .scrambled {
+    font-family: 'Pacifico', cursive;
+    font-size: 1.6rem;
+    color: var(--pink-dark);
+    letter-spacing: 4px;
+    margin-bottom: 0.5rem;
+  }
+  .scramble-word input {
+    font-family: 'Quicksand', sans-serif;
+    font-size: 1.1rem;
+    font-weight: 600;
+    padding: 0.6rem 1rem;
+    border: 2px solid var(--pink-light);
+    border-radius: 12px;
+    text-align: center;
+    width: 160px;
+    outline: none;
+    transition: border-color 0.3s;
+    text-transform: uppercase;
+  }
+  .scramble-word input:focus { border-color: var(--pink-dark); }
+  .scramble-word input.correct {
+    border-color: #4ecdc4;
+    background: #e8fffe;
+    pointer-events: none;
+  }
+  .scramble-word .hint {
+    font-size: 0.85rem;
+    color: #b06090;
+    margin-top: 0.3rem;
+  }
+  .solved-message {
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: var(--pink-dark);
+    margin-top: 1rem;
+    animation: fadeSlideIn 0.5s ease;
+  }
+
+  /* ═══════════════════════════════════════════
+     STAGE 4 — Hidden Hearts
+  ═══════════════════════════════════════════ */
+  #hidden-scene {
+    position: relative;
+    width: 100%;
+    max-width: 500px;
+    height: 400px;
+    background: linear-gradient(180deg, #fce4ec 0%, #f8bbd0 40%, #c8e6c9 40%, #a5d6a7 100%);
+    border-radius: 24px;
+    overflow: hidden;
+    cursor: crosshair;
+  }
+  .scene-obj {
+    position: absolute;
+    font-size: 2rem;
+    user-select: none;
+  }
+  .hidden-heart {
+    position: absolute;
+    font-size: 1.4rem;
+    cursor: pointer;
+    opacity: 0.15;
+    transition: all 0.4s ease;
+    user-select: none;
+    filter: hue-rotate(0deg);
+  }
+  .hidden-heart:hover { opacity: 0.4; }
+  .hidden-heart.found {
+    opacity: 1 !important;
+    transform: scale(1.6);
+    filter: drop-shadow(0 0 8px var(--pink));
+    pointer-events: none;
+    animation: foundPop 0.5s ease;
+  }
+  @keyframes foundPop {
+    0% { transform: scale(1); }
+    50% { transform: scale(2); }
+    100% { transform: scale(1.6); }
+  }
+
+  /* ═══════════════════════════════════════════
+     FINALE
+  ═══════════════════════════════════════════ */
+  #finale { position: relative; }
+  .finale-question {
+    font-family: 'Pacifico', cursive;
+    font-size: clamp(1.8rem, 5vw, 3rem);
+    color: var(--pink-dark);
+    margin-bottom: 2rem;
+    animation: fadeSlideIn 1s ease;
+  }
+  .finale-buttons {
+    display: flex;
+    gap: 1.5rem;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    min-height: 80px;
+    position: relative;
+  }
+  .btn-yes {
+    font-size: 1.4rem;
+    padding: 1rem 3rem;
+    background: linear-gradient(135deg, var(--pink), var(--red));
+    animation: glowPulse 2s ease infinite;
+    z-index: 5;
+  }
+  @keyframes glowPulse {
+    0%, 100% { box-shadow: 0 4px 15px rgba(255,71,87,0.4); }
+    50% { box-shadow: 0 4px 30px rgba(255,71,87,0.7), 0 0 60px rgba(255,107,157,0.3); }
+  }
+  .btn-no {
+    font-size: 0.95rem;
+    padding: 0.7rem 1.8rem;
+    background: #ccc;
+    color: #666;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    position: relative;
+    transition: all 0.3s ease;
+  }
+  .btn-no:hover {
+    transform: none;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  }
+
+  /* ── Celebration ── */
+  #celebration {
+    display: none;
+    position: fixed; inset: 0;
+    z-index: 200;
+    background: linear-gradient(135deg, #ffeef4ee, #ffd6e7ee);
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    text-align: center;
+  }
+  #celebration.active { display: flex; }
+  .celebration-hearts {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+    animation: heartBeat 1.2s ease infinite;
+  }
+  .celebration-msg {
+    font-family: 'Pacifico', cursive;
+    font-size: clamp(1.5rem, 4vw, 2.5rem);
+    color: var(--pink-dark);
+    max-width: 600px;
+    line-height: 1.6;
+    margin-bottom: 1rem;
+  }
+  .celebration-sub {
+    font-size: 1.1rem;
+    color: #9b5076;
+    font-weight: 600;
+    max-width: 500px;
+    line-height: 1.6;
+  }
+
+  /* ── Confetti canvas ── */
+  #confetti-canvas {
+    position: fixed; inset: 0;
+    z-index: 199;
+    pointer-events: none;
+  }
+
+  /* ── Transitions ── */
+  .fade-enter {
+    animation: fadeSlideIn 0.6s ease;
+  }
+
+  /* ── Mobile adjustments ── */
+  @media (max-width: 600px) {
+    .card { padding: 1.5rem 1rem; }
+    #catch-area { height: 350px; }
+    #hidden-scene { height: 350px; }
+    .finale-buttons { gap: 1rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Progress bar -->
+<div class="progress-bar" id="progress-bar" style="width: 0%"></div>
+
+<!-- Floating heart particles -->
+<div id="particles"></div>
+
+<!-- ═══════════════════════════════════════════
+     WELCOME SCREEN
+═══════════════════════════════════════════ -->
+<div class="screen active" id="welcome">
+  <div class="welcome-heart">💖</div>
+  <h1>Hey Grace!</h1>
+  <p class="subtitle">I made something special for you…<br>Ready to play?</p>
+  <button class="btn" onclick="startGame()">Let's Go! 💕</button>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     STAGE 1 — Catch the Hearts
+═══════════════════════════════════════════ -->
+<div class="screen" id="stage1">
+  <div class="stage-dots" id="dots-1"></div>
+  <h2>Catch the Hearts! 💕</h2>
+  <p class="subtitle">Tap the falling hearts — catch 10 to continue!</p>
+  <div class="score-display">💖 <span id="catch-score">0</span> / 10</div>
+  <div id="catch-area"></div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     STAGE 2 — Love Quiz
+═══════════════════════════════════════════ -->
+<div class="screen" id="stage2">
+  <div class="stage-dots" id="dots-2"></div>
+  <h2>Love Quiz 💬</h2>
+  <p class="subtitle">Let's see how well you know us!</p>
+  <div class="card" id="quiz-card"></div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     STAGE 3 — Unscramble
+═══════════════════════════════════════════ -->
+<div class="screen" id="stage3">
+  <div class="stage-dots" id="dots-3"></div>
+  <h2>Unscramble the Message 🔤</h2>
+  <p class="subtitle">Rearrange the letters to reveal the words!</p>
+  <div class="card" id="scramble-card"></div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     STAGE 4 — Hidden Hearts
+═══════════════════════════════════════════ -->
+<div class="screen" id="stage4">
+  <div class="stage-dots" id="dots-4"></div>
+  <h2>Find the Hidden Hearts 🔍</h2>
+  <p class="subtitle">5 hearts are hiding in this scene — can you find them?</p>
+  <div class="score-display">💖 <span id="found-score">0</span> / 5</div>
+  <div id="hidden-scene"></div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     FINALE
+═══════════════════════════════════════════ -->
+<div class="screen" id="finale">
+  <div class="welcome-heart">💖</div>
+  <div class="finale-question">Grace, will you be my Valentine?</div>
+  <div class="finale-buttons" id="finale-buttons">
+    <button class="btn btn-yes" onclick="sayYes()">Yes! 💖</button>
+    <button class="btn btn-no" id="no-btn" onmouseover="dodgeNo()" onclick="dodgeNo()">No</button>
+  </div>
+</div>
+
+<!-- Celebration overlay -->
+<canvas id="confetti-canvas"></canvas>
+<div id="celebration">
+  <div class="celebration-hearts">💖💕💖</div>
+  <div class="celebration-msg">Yay!! You just made me the happiest person ever!</div>
+  <div class="celebration-sub">
+    Happy Valentine's Day, Grace! 💝<br><br>
+    You mean the world to me, and I'm so lucky to have you.
+    Here's to us and all the adventures ahead! 🥰
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════════
+// GLOBALS
+// ════════════════════════════════════════════
+let currentStage = 0;
+const totalStages = 5; // 4 stages + finale
+
+function updateProgress() {
+  const pct = (currentStage / totalStages) * 100;
+  document.getElementById('progress-bar').style.width = pct + '%';
+}
+
+function renderDots(containerId, activeIndex) {
+  const el = document.getElementById(containerId);
+  if (!el) return;
+  el.innerHTML = '';
+  for (let i = 0; i < 4; i++) {
+    const dot = document.createElement('div');
+    dot.className = 'stage-dot' + (i < activeIndex ? ' done' : '') + (i === activeIndex ? ' current' : '');
+    el.appendChild(dot);
+  }
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  const screen = document.getElementById(id);
+  screen.classList.add('active');
+  screen.classList.add('fade-enter');
+}
+
+function startGame() {
+  currentStage = 1;
+  updateProgress();
+  showScreen('stage1');
+  renderDots('dots-1', 0);
+  startCatchGame();
+}
+
+// ════════════════════════════════════════════
+// FLOATING PARTICLES (background)
+// ════════════════════════════════════════════
+function spawnParticles() {
+  const container = document.getElementById('particles');
+  const hearts = ['💕', '💖', '💗', '❤️', '💘', '💝'];
+  for (let i = 0; i < 15; i++) {
+    const span = document.createElement('span');
+    span.className = 'particle-heart';
+    span.textContent = hearts[Math.floor(Math.random() * hearts.length)];
+    span.style.left = Math.random() * 100 + '%';
+    span.style.fontSize = (14 + Math.random() * 18) + 'px';
+    span.style.animationDuration = (8 + Math.random() * 12) + 's';
+    span.style.animationDelay = (Math.random() * 10) + 's';
+    container.appendChild(span);
+  }
+}
+spawnParticles();
+
+// ════════════════════════════════════════════
+// STAGE 1 — Catch the Hearts
+// ════════════════════════════════════════════
+let catchScore = 0;
+let catchInterval = null;
+
+function startCatchGame() {
+  catchScore = 0;
+  document.getElementById('catch-score').textContent = '0';
+  const area = document.getElementById('catch-area');
+
+  catchInterval = setInterval(() => {
+    if (catchScore >= 10) return;
+    const heart = document.createElement('div');
+    heart.className = 'falling-heart';
+    const emojis = ['💖', '💕', '💗', '❤️', '💘'];
+    heart.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+    heart.style.left = (5 + Math.random() * 85) + '%';
+    const duration = 2.5 + Math.random() * 2;
+    heart.style.animationDuration = duration + 's';
+
+    const catchHeart = (e) => {
+      e.stopPropagation();
+      if (heart.classList.contains('caught')) return;
+      heart.classList.add('caught');
+      catchScore++;
+      document.getElementById('catch-score').textContent = catchScore;
+      setTimeout(() => heart.remove(), 300);
+      if (catchScore >= 10) finishStage1();
+    };
+    heart.addEventListener('click', catchHeart);
+    heart.addEventListener('touchstart', catchHeart, { passive: true });
+
+    area.appendChild(heart);
+    setTimeout(() => { if (!heart.classList.contains('caught')) heart.remove(); }, duration * 1000);
+  }, 400);
+}
+
+function finishStage1() {
+  clearInterval(catchInterval);
+  setTimeout(() => {
+    currentStage = 2;
+    updateProgress();
+    showScreen('stage2');
+    renderDots('dots-2', 1);
+    startQuiz();
+  }, 600);
+}
+
+// ════════════════════════════════════════════
+// STAGE 2 — Love Quiz
+// ════════════════════════════════════════════
+
+// ✏️ PERSONALIZATION: Edit these questions, options, and compliments!
+const quizData = [
+  {
+    question: "What's Majd's favorite thing about Grace?",
+    options: ["Her smile", "Her laugh", "Her kindness", "All of the above"],
+    compliment: "Trick question — it's EVERYTHING about you! 🥰"
+  },
+  {
+    question: "What's our ideal date night?",
+    options: ["Cozy movie night", "Cooking together", "Stargazing", "Any time with you"],
+    compliment: "As long as I'm with you, every moment is perfect! 💫"
+  },
+  {
+    question: "How much does Majd like Grace?",
+    options: ["A lot", "A whole lot", "More than pizza 🍕", "To the moon and back 🌙"],
+    compliment: "The answer is infinite — no scale can measure it! 💖"
+  }
+];
+
+let quizIndex = 0;
+
+function startQuiz() {
+  quizIndex = 0;
+  showQuizQuestion();
+}
+
+function showQuizQuestion() {
+  const card = document.getElementById('quiz-card');
+  const q = quizData[quizIndex];
+  card.innerHTML = `
+    <p style="font-weight:700;font-size:1.1rem;margin-bottom:1rem;">
+      ${quizIndex + 1}/${quizData.length}: ${q.question}
+    </p>
+    <div id="quiz-options">
+      ${q.options.map((opt, i) => `
+        <button class="quiz-option" onclick="selectQuizOption(this, ${i})">${opt}</button>
+      `).join('')}
+    </div>
+    <div id="quiz-feedback"></div>
+  `;
+}
+
+function selectQuizOption(btn, idx) {
+  document.querySelectorAll('.quiz-option').forEach(b => b.style.pointerEvents = 'none');
+  btn.classList.add('selected');
+  const q = quizData[quizIndex];
+  document.getElementById('quiz-feedback').innerHTML = `
+    <div class="quiz-compliment">${q.compliment}</div>
+  `;
+  setTimeout(() => {
+    quizIndex++;
+    if (quizIndex < quizData.length) {
+      showQuizQuestion();
+    } else {
+      finishStage2();
+    }
+  }, 2200);
+}
+
+function finishStage2() {
+  currentStage = 3;
+  updateProgress();
+  showScreen('stage3');
+  renderDots('dots-3', 2);
+  startScramble();
+}
+
+// ════════════════════════════════════════════
+// STAGE 3 — Unscramble the Message
+// ════════════════════════════════════════════
+
+// ✏️ PERSONALIZATION: Edit these words and hints!
+const scrambleWords = [
+  { scrambled: "OVEL",  answer: "LOVE",  hint: "The strongest feeling 💖" },
+  { scrambled: "EAHRT", answer: "HEART", hint: "It beats for you ❤️" },
+  { scrambled: "OEREVF", answer: "FOREVER", hint: "How long I'll care 💕" },
+  { scrambled: "ENIM",  answer: "MINE",  hint: "Be ___? 💘" }
+];
+
+let solvedCount = 0;
+
+function startScramble() {
+  solvedCount = 0;
+  const card = document.getElementById('scramble-card');
+  card.innerHTML = scrambleWords.map((w, i) => `
+    <div class="scramble-word">
+      <div class="scrambled">${w.scrambled}</div>
+      <input type="text" id="scramble-input-${i}" maxlength="${w.answer.length}"
+             placeholder="${'_ '.repeat(w.answer.length).trim()}"
+             oninput="checkScramble(${i})" autocomplete="off" autocapitalize="characters">
+      <div class="hint">${w.hint}</div>
+    </div>
+  `).join('') + '<div id="scramble-status"></div>';
+
+  // Focus first input
+  setTimeout(() => document.getElementById('scramble-input-0')?.focus(), 300);
+}
+
+function checkScramble(idx) {
+  const input = document.getElementById(`scramble-input-${idx}`);
+  const word = scrambleWords[idx];
+  if (input.value.toUpperCase().trim() === word.answer) {
+    input.classList.add('correct');
+    input.value = word.answer;
+    solvedCount++;
+
+    if (solvedCount === scrambleWords.length) {
+      document.getElementById('scramble-status').innerHTML =
+        '<div class="solved-message">You got it! Love, Heart, Forever, Mine 💖</div>';
+      setTimeout(finishStage3, 1800);
+    } else {
+      // Focus next unsolved
+      for (let i = 0; i < scrambleWords.length; i++) {
+        const next = document.getElementById(`scramble-input-${i}`);
+        if (!next.classList.contains('correct')) { next.focus(); break; }
+      }
+    }
+  }
+}
+
+function finishStage3() {
+  currentStage = 4;
+  updateProgress();
+  showScreen('stage4');
+  renderDots('dots-4', 3);
+  startHiddenHearts();
+}
+
+// ════════════════════════════════════════════
+// STAGE 4 — Find the Hidden Hearts
+// ════════════════════════════════════════════
+let foundHearts = 0;
+
+function startHiddenHearts() {
+  foundHearts = 0;
+  document.getElementById('found-score').textContent = '0';
+  const scene = document.getElementById('hidden-scene');
+  scene.innerHTML = '';
+
+  // Scene decorations
+  const decorations = [
+    { emoji: '🌳', x: '5%',  y: '30%', size: '3rem' },
+    { emoji: '🌳', x: '80%', y: '25%', size: '3.5rem' },
+    { emoji: '🌸', x: '20%', y: '35%', size: '1.8rem' },
+    { emoji: '🌸', x: '60%', y: '32%', size: '1.5rem' },
+    { emoji: '🌷', x: '45%', y: '75%', size: '1.8rem' },
+    { emoji: '🌷', x: '70%', y: '80%', size: '1.6rem' },
+    { emoji: '☁️', x: '30%', y: '8%',  size: '2.5rem' },
+    { emoji: '☁️', x: '65%', y: '5%',  size: '2rem' },
+    { emoji: '🦋', x: '50%', y: '20%', size: '1.5rem' },
+    { emoji: '🏠', x: '40%', y: '40%', size: '3rem' },
+    { emoji: '🌻', x: '15%', y: '70%', size: '1.8rem' },
+    { emoji: '🌻', x: '85%', y: '75%', size: '1.6rem' },
+    { emoji: '🐦', x: '75%', y: '12%', size: '1.4rem' },
+  ];
+
+  decorations.forEach(d => {
+    const el = document.createElement('div');
+    el.className = 'scene-obj';
+    el.textContent = d.emoji;
+    el.style.left = d.x;
+    el.style.top = d.y;
+    el.style.fontSize = d.size;
+    scene.appendChild(el);
+  });
+
+  // Hidden hearts — slightly visible, blend into scene
+  const heartPositions = [
+    { x: '12%', y: '55%' },
+    { x: '72%', y: '42%' },
+    { x: '45%', y: '85%' },
+    { x: '88%', y: '18%' },
+    { x: '30%', y: '15%' },
+  ];
+
+  heartPositions.forEach((pos, i) => {
+    const h = document.createElement('div');
+    h.className = 'hidden-heart';
+    h.textContent = '💖';
+    h.style.left = pos.x;
+    h.style.top = pos.y;
+    const onFind = (e) => {
+      e.stopPropagation();
+      if (h.classList.contains('found')) return;
+      h.classList.add('found');
+      foundHearts++;
+      document.getElementById('found-score').textContent = foundHearts;
+      if (foundHearts >= 5) {
+        setTimeout(finishStage4, 800);
+      }
+    };
+    h.addEventListener('click', onFind);
+    h.addEventListener('touchstart', onFind, { passive: true });
+    scene.appendChild(h);
+  });
+}
+
+function finishStage4() {
+  currentStage = 5;
+  updateProgress();
+  showScreen('finale');
+}
+
+// ════════════════════════════════════════════
+// FINALE — The Big Question
+// ════════════════════════════════════════════
+let noDodgeCount = 0;
+const noTexts = ["No", "Are you sure?", "Really?!", "Think again!", "Wrong button!", "Pretty please? 🥺", "Nope, try again!", "💖 Yes is right there →"];
+
+function dodgeNo() {
+  const btn = document.getElementById('no-btn');
+  noDodgeCount++;
+
+  // Change text
+  btn.textContent = noTexts[Math.min(noDodgeCount, noTexts.length - 1)];
+
+  // Shrink gradually
+  const scale = Math.max(0.3, 1 - noDodgeCount * 0.1);
+  btn.style.transform = `scale(${scale})`;
+
+  // Move to random position within button area
+  const container = document.getElementById('finale-buttons');
+  const maxX = container.offsetWidth / 2 - 50;
+  const maxY = 80;
+  const randX = (Math.random() - 0.5) * maxX * 2;
+  const randY = (Math.random() - 0.5) * maxY * 2;
+  btn.style.position = 'relative';
+  btn.style.left = randX + 'px';
+  btn.style.top = randY + 'px';
+
+  // After enough dodges, disappear
+  if (noDodgeCount >= 7) {
+    btn.style.opacity = '0';
+    btn.style.pointerEvents = 'none';
+    setTimeout(() => btn.style.display = 'none', 300);
+  }
+}
+
+function sayYes() {
+  // Show celebration
+  document.getElementById('celebration').classList.add('active');
+  startConfetti();
+}
+
+// ════════════════════════════════════════════
+// CONFETTI 🎉
+// ════════════════════════════════════════════
+function startConfetti() {
+  const canvas = document.getElementById('confetti-canvas');
+  const ctx = canvas.getContext('2d');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+
+  const pieces = [];
+  const colors = ['#ff6b9d', '#ff4757', '#ffd700', '#ff9ec6', '#ff6348', '#ff85a1', '#f8a5c2'];
+  const hearts = true;
+
+  for (let i = 0; i < 150; i++) {
+    pieces.push({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height - canvas.height,
+      w: 6 + Math.random() * 8,
+      h: 6 + Math.random() * 8,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      vx: (Math.random() - 0.5) * 4,
+      vy: 2 + Math.random() * 4,
+      rotation: Math.random() * 360,
+      rotationSpeed: (Math.random() - 0.5) * 10,
+      isHeart: Math.random() > 0.5,
+    });
+  }
+
+  function drawHeart(x, y, size, color, rotation) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate((rotation * Math.PI) / 180);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(0, -size / 4);
+    ctx.bezierCurveTo(size / 2, -size, size, -size / 4, 0, size / 2);
+    ctx.bezierCurveTo(-size, -size / 4, -size / 2, -size, 0, -size / 4);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function animate() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    pieces.forEach(p => {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.rotation += p.rotationSpeed;
+      p.vy += 0.04; // gravity
+
+      if (p.isHeart) {
+        drawHeart(p.x, p.y, p.w, p.color, p.rotation);
+      } else {
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate((p.rotation * Math.PI) / 180);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        ctx.restore();
+      }
+    });
+    if (pieces.some(p => p.y < canvas.height + 50)) {
+      requestAnimationFrame(animate);
+    }
+  }
+  animate();
+
+  // Relaunch confetti every few seconds for continuous effect
+  let rounds = 0;
+  const interval = setInterval(() => {
+    rounds++;
+    if (rounds > 4) { clearInterval(interval); return; }
+    pieces.forEach(p => {
+      p.x = Math.random() * canvas.width;
+      p.y = Math.random() * -canvas.height;
+      p.vy = 2 + Math.random() * 4;
+    });
+  }, 3000);
+}
+
+// Handle window resize for confetti
+window.addEventListener('resize', () => {
+  const canvas = document.getElementById('confetti-canvas');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+});
+</script>
+</body>
+</html>
